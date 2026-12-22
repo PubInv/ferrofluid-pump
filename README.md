@@ -1,4 +1,9 @@
 # Ferrofluid Pump
+
+The [SCAD simulation studio](simulation/README.md) models the inlet and six
+magnetic frames from `models/Pump_and_poles.scad` and includes an interactive
+viewer, side videos and rebuild instructions.
+
 ## July 7th
 
 Using Rob's pump with three electromagnets and one permanent magnet at priming, with a 10 amp power supply,

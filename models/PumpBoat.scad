@@ -380,12 +380,22 @@ module outlet_barb() {
     barb(barb_radius , barb_height, barb_depth);
 }
 
-module outlet_barb_core() {
-    /* Outlet */
+/* module outlet_barb_core() {
     translate([7+magnet_diameter,0,0])
     rotate([90,0,-90])
     translate([0,2,ww*2-(total_barb_length+ramp_length)]) 
     cylinder(h = barb_height*4,r = barb_radius);
+}*/
+
+module outlet_barb_core() {
+    translate([7+magnet_diameter,0,0])
+    rotate([90,0,-90])
+    translate([0,2,ww*2-(total_barb_length+ramp_length)])
+    translate([0,0,-0.1])
+    cylinder(
+        h = barb_height*4 + 0.2,
+        r = barb_radius
+    );
 }
 
 module outlet_fill() {

@@ -698,7 +698,7 @@ show_pads    = true;    // pole pieces of the chosen style
 use_colors   = true;
 
 /* [Hidden] */
-eps = 0.01;       // tiny overlap at tube/corner joints so the union is watertight
+eps = 0.01;       // tiny overlap at joints so the union is watertight
 
 // ---------------------------------------------------------------------
 //  Derived values and sanity checks
@@ -1071,15 +1071,51 @@ module outlet_reservoir() {
     }
 }
 
+// =====================================================================
+//  Placement of the tube frame, pole pieces, outlet tube and reservoir
+//
+//  Everything from the C-shaped frame onward is built around the origin with
+//  the arch and outlet reaching out along -X. This section turns that whole
+//  group about the vertical (Z) axis through the origin. The pump boat and
+//  the inlet tray are not turned.
+// =====================================================================
+
+/* [Placement of the tube frame, pole pieces, outlet tube and reservoir] */
+frame_rotate_deg = 90;   // turn about Z in degrees; positive = counterclockwise seen from above
+                         //   90 = outlet and reservoir on the -Y side, across from the inlet tube
+                         //   0 = the old layout (outlet on -X);  -90 = outlet on the inlet (+Y) side
+
+// Footprint of the reservoir seen from above, after the turn (used for the overlap note)
+res_turned = [ for (sx = [-1, 1], sy = [-1, 1])
+                 let (cx = outlet_x + sx*res_w/2, cy = sy*res_l/2)
+                 [ cx*cos(frame_rotate_deg) - cy*sin(frame_rotate_deg),
+                   cx*sin(frame_rotate_deg) + cy*cos(frame_rotate_deg) ] ];
+res_x_min = min([ for (c = res_turned) c[0] ]);
+res_x_max = max([ for (c = res_turned) c[0] ]);
+res_y_min = min([ for (c = res_turned) c[1] ]);
+res_y_max = max([ for (c = res_turned) c[1] ]);
+// Boat footprint seen from above (the boat is centered at x = -boat_disp_x, y = 0)
+res_overlaps_boat = res_x_max > -boat_disp_x - boat_w/2 + 0.01 &&
+                    res_x_min < -boat_disp_x + boat_w/2 - 0.01 &&
+                    res_y_max > -boat_y/2 + 0.01 &&
+                    res_y_min <  boat_y/2 - 0.01;
+
+module frame_system() {
+    translate([0, (A_len - 2 * DE_len), pad_h / 4])
+        full();
+    if (show_outlet && outlet_fits) {
+        outlet_tube();
+        outlet_reservoir();
+    }
+}
+
 if (show_outlet && outlet_fits) {
-    outlet_tube();
-    outlet_reservoir();
     echo(reservoir_capacity_ml = res_capacity_ml);
-    if (outlet_x + res_w/2 > -boat_disp_x - boat_w/2)
+    if (res_overlaps_boat)
         echo("NOTE: the outlet reservoir overlaps the boat with these settings.");
 }
 if (show_outlet && !outlet_fits)
     echo("NOTE: the outlet needs a half ring (curve_count = curve_pieces / 2) on a tall enough stack, so it is not drawn.");
 
-translate([0, (A_len - 2 * DE_len) / 2, pad_h / 2])
-    full();
+rotate([0, 0, frame_rotate_deg])
+    frame_system();
